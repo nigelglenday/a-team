@@ -86,6 +86,14 @@ class Colors(unittest.TestCase):
         self.assertEqual(colors.workspace_color({"id": "kratos-builder", "name": "Kratos-Builder"}),
                          "#A78BDA")
 
+    def test_four_column_table_takes_the_last_column_as_accent(self) -> None:
+        # since toolkit 22020c3 the table is match, background, text, accent; reading
+        # column 3 gave cmux the text color (white or near-black), 24 Nov
+        rows = colors.parse("# match\tbackground\ttext\taccent\n"
+                            "celink\t#0B2545\t#FFFFFF\t#4A90E2\n*\t#262624\tdefault\t#8A8F98\n")
+        self.assertEqual(colors.lookup("celink-builder Celink-Builder", rows), ("#0B2545", "#4A90E2"))
+        self.assertEqual(colors.lookup("strategy", rows), ("#262624", "#8A8F98"))
+
     def test_no_table_means_no_color(self) -> None:
         self.table.unlink()
         self.assertIsNone(colors.workspace_color({"id": "kratos-builder", "name": "Kratos-Builder"}))

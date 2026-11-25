@@ -1,15 +1,17 @@
 """Session colors: one hue per client, read from a shared table.
 
-The table is a tab-separated file with three columns, `match tint accent`:
+The table is a tab-separated file with four columns, `match background text accent`
+(since toolkit commit 22020c3, 12 Nov):
 
     # comment
-    celink	#1c2733	#5B9BD5
-    *	#262624	#8A8F98
+    celink	#0B2545	#FFFFFF	#4A90E2
+    *	#262624	default	#8A8F98
 
 `match` is a case-insensitive substring of the agent's tmux session name or its
-name; the first row that matches wins, and `*` matches anything. `tint` is the
-pane background (tmux window-style), `accent` the strong color for a status
-bar or a cmux workspace.
+name; the first row that matches wins, and `*` matches anything. The background
+(column 2) is the pane background (tmux window-style) and is reported as `tint`;
+the accent is always the LAST column, the strong color for a status bar or a cmux
+workspace. Old three-column rows (`match tint accent`) still parse.
 
 a-team keeps no copy of the colors. It reads the same file the tmux side reads
 (the toolkit's `bin/session-color`), so one edit changes both. The file is,
@@ -45,13 +47,18 @@ def table_path() -> Path | None:
 
 
 def parse(text: str) -> list[tuple[str, str, str]]:
-    """Rows of (match, tint, accent), skipping blanks, comments and short rows."""
+    """Rows of (match, tint, accent), skipping blanks, comments and short rows.
+
+    The tint is column 2 (the background); the accent is the last column, so a
+    four-column row (match, background, text, accent) and an old three-column
+    row (match, tint, accent) both give the right accent.
+    """
     rows = []
     for line in text.splitlines():
         parts = line.split("\t")
         if not parts[0] or parts[0].startswith("#") or len(parts) < 3:
             continue
-        rows.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+        rows.append((parts[0].strip(), parts[1].strip(), parts[-1].strip()))
     return rows
 
 
@@ -85,7 +92,7 @@ def workspace_color(agent: dict) -> str | None:
     if agent.get("color"):
         return agent["color"]
     c = for_agent(agent)
-    # The table's catch-all accent is "default" (tmux's word for no color); cmux takes
-    # only a hex value or its own color names, so anything but #RRGGBB means none.
+    # An accent can be "default" (tmux's word for no color); cmux takes only a hex
+    # value or its own color names, so anything but #RRGGBB means none.
     accent = c["accent"] if c else None
     return accent if accent and re.fullmatch(r"#[0-9A-Fa-f]{6}", accent) else None
