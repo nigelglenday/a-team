@@ -170,8 +170,11 @@ class DeskBuild(unittest.TestCase):
             groups=json.dumps({"groups": [{"name": "Clients", "ref": "workspace_group:2"},
                                           {"name": "Other", "ref": "workspace_group:3"}]}))
         cm = terminals.Cmux(binary="/bin/cmux")
+        # no session-colors table, so only the desk's own color applies (the real table's
+        # catch-all would color Researcher too)
         with mock.patch.object(terminals.subprocess, "run", fake), \
-                mock.patch.object(desks._hosts, "local_tmux", return_value="/usr/bin/tmux"):
+                mock.patch.object(desks._hosts, "local_tmux", return_value="/usr/bin/tmux"), \
+                mock.patch.dict(os.environ, {"SESSION_COLORS": "/nonexistent/session-colors.tsv"}):
             desks.build(cm, DESKS, AGENTS)
         closed = [c[2] for c in fake.sub("workspace", "close")]
         self.assertEqual(closed, ["workspace:2", "workspace:1"])

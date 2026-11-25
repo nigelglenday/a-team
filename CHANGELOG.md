@@ -6,6 +6,14 @@ This file roughly follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-11-24
+
+### Fixed
+- **cmux sidebar colors match the terminal again.** The session-colors table has had four columns
+  (match, background, text, accent) since toolkit 22020c3; `colors.parse` still took column 3, the text
+  color, so workspaces came out white or near-black. It now takes the accent from the last column and
+  still reads old three-column rows.
+
 ## [0.9.1] - 2026-11-16
 
 ### Fixed
