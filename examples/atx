@@ -243,7 +243,20 @@ fi
 STRICT=""
 [ -n "$ONLY_MCP" ] && STRICT=" --strict-mcp-config --mcp-config $(printf '%q' "$ONLY_MCP")"
 [ -n "$SETTINGS" ] && STRICT="$STRICT --settings $(printf '%q' "$SETTINGS")"
-REMOTE_CMD="cd $(printf '%q' "$PATH_") && $HARNESS $RC$STRICT"
+# The login split (toolkit config/login-pins.tsv, 2026-11-29): a session pinned to the personal
+# login runs with CLAUDE_CONFIG_DIR=~/.claude-personal, as session-boot does. A labelled session
+# takes its agent's pin (keyed by the tmux name: the id, or the registry `session` field).
+ENVROOT=""
+PINS="${LOGIN_PINS:-$HOME/agents/toolkit/config/login-pins.tsv}"
+if [ "$HARNESS" = "claude" ] && [ -f "$PINS" ]; then
+  for k in "$ID" "$(field session)"; do
+    [ -n "$k" ] || continue
+    pin=$(awk -F'\t' -v n="$k" '$1==n && $1 !~ /^#/ {print $2; exit}' "$PINS")
+    [ -n "$pin" ] && break
+  done
+  [ "${pin:-}" = "personal" ] && ENVROOT='CLAUDE_CONFIG_DIR=$HOME/.claude-personal '
+fi
+REMOTE_CMD="cd $(printf '%q' "$PATH_") && $ENVROOT$HARNESS $RC$STRICT"
 
 if printf '%s\n' "$RAW" | grep -qxF -- "$SESS"; then
   echo "attaching to $RC_NAME on $HOST ($SESS)"
@@ -251,7 +264,7 @@ else
   echo "starting $RC_NAME on $HOST ($PATH_)"
   ssh -o ConnectTimeout=10 "$SSH_T" "PATH=/opt/homebrew/bin:\$PATH; \
 tmux new-session -d -s $(printf '%q' "$SESS") -c $(printf '%q' "$PATH_") \
-$(printf '%q' "PATH=/opt/homebrew/bin:\$PATH; $REMOTE_CMD")" \
+$(printf '%q' "PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; $REMOTE_CMD")" \
     || { echo "could not start the session on $HOST" >&2; exit 1; }
 fi
 

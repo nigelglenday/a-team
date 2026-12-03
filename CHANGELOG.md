@@ -6,6 +6,9 @@ This file roughly follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+### Fixed
+- `atx <agent> --label X` on Stonehenge: the new session died at once (Linux `claude` lives in `~/.local/bin`, not on the remote PATH), and it ignored the login pin. It now finds `claude` and starts personal-pinned agents with `CLAUDE_CONFIG_DIR=~/.claude-personal` (toolkit `config/login-pins.tsv`).
+
 ## [0.9.2] - 2026-11-24
 
 ### Fixed
